@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 25px;
+        }
+
+        /* --- Input Form Styling --- */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #34495e;
+        }
+
+        .input-fields {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-fields input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            flex-grow: 1;
+            font-size: 1em;
+        }
+
+        .input-fields button {
+            padding: 10px 15px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: bold;
+        }
+
+        .input-fields button:hover {
+            background-color: #2980b9;
+        }
+
+        /* --- Summary Styling --- */
+        .summary {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .summary p {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .total-amount {
+            color: #e74c3c; /* Red for expenses */
+            font-size: 1.5em;
+        }
+
+        /* --- Expense List Styling --- */
+        .expense-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .expense-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .expense-list li:last-child {
+            border-bottom: none;
+        }
+
+        .expense-details {
+            display: flex;
+            justify-content: space-between;
+            width: 70%;
+        }
+
+        .expense-name {
+            font-weight: 500;
+        }
+
+        .expense-amount {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #95a5a6;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: color 0.3s;
+        }
+
+        .remove-btn:hover {
+            color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Expense Tracker</h2>
+
+        <div class="summary">
+            <p>Total Spent: ₹<span id="totalExpenses" class="total-amount">0.00</span></p>
+        </div>
+
+        <div class="input-group">
+            <label for="expenseName">New Expense</label>
+            <div class="input-fields">
+                <input type="text" id="expenseName" placeholder="e.g., Groceries" required>
+                <input type="number" id="expenseAmount" placeholder="Amount (₹)" min="0" required>
+                <button onclick="addExpense()">Add</button>
+            </div>
+        </div>
+
+        <h3>Expense History</h3>
+        <ul id="expenseList" class="expense-list">
+            </ul>
+    </div>
+
+    <script>
+        // Key for LocalStorage
+        const LS_KEY = 'expenseTrackerData';
+
+        // --- Core Functions ---
+
+        // 1. Load data from LocalStorage
+        function getExpenses() {
+            const data = localStorage.getItem(LS_KEY);
+            // Returns an array of expenses or an empty array if nothing is found
+            return data ? JSON.parse(data) : [];
+        }
+
+        // 2. Save data to LocalStorage
+        function saveExpenses(expenses) {
+            localStorage.setItem(LS_KEY, JSON.stringify(expenses));
+        }
+
+        // 3. Render the list and update total
+        function renderExpenses() {
+            const expenses = getExpenses();
+            const listElement = document.getElementById('expenseList');
+            const totalElement = document.getElementById('totalExpenses');
+            let total = 0;
+
+            listElement.innerHTML = ''; // Clear the current list
+
+            expenses.forEach((expense, index) => {
+                total += expense.amount;
+
+                const listItem = document.createElement('li');
+                
+                listItem.innerHTML = `
+                    <div class="expense-details">
+                        <span class="expense-name">${expense.name}</span>
+                        <span class="expense-amount">-₹${expense.amount.toFixed(2)}</span>
+                    </div>
+                    <button class="remove-btn" onclick="removeExpense(${index})">
+                        &times;
+                    </button>
+                `;
+                listElement.appendChild(listItem);
+            });
+
+            // Update the total summary (Feature: Calculate Total Expenses)
+            totalElement.textContent = total.toFixed(2);
+        }
+
+        // --- Feature Implementations ---
+
+        // Feature: Add Expenses
+        function addExpense() {
+            const nameInput = document.getElementById('expenseName');
+            const amountInput = document.getElementById('expenseAmount');
+
+            const name = nameInput.value.trim();
+            const amount = parseFloat(amountInput.value);
+
+            if (name === '' || isNaN(amount) || amount <= 0) {
+                alert('Please enter a valid expense name and a positive amount.');
+                return;
+            }
+
+            const newExpense = {
+                name: name,
+                amount: amount
+            };
+
+            const expenses = getExpenses();
+            expenses.push(newExpense);
+            
+            // Feature: Persist Data
+            saveExpenses(expenses);
+
+            // Clear inputs
+            nameInput.value = '';
+            amountInput.value = '';
+
+            renderExpenses();
+        }
+
+        // Feature: Remove Expenses
+        function removeExpense(index) {
+            const expenses = getExpenses();
+            
+            // Remove the expense at the given index
+            expenses.splice(index, 1); 
+
+            saveExpenses(expenses);
+            renderExpenses();
+        }
+
+        // Initial setup: Load and display expenses on page load (Feature: Persist Data)
+        document.addEventListener('DOMContentLoaded', renderExpenses);
+
+    </script>
+</body>
+</html>
